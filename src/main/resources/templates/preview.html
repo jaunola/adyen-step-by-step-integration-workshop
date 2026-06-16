@@ -27,8 +27,14 @@
         </div>
         <div class="cart-footer"><span class="cart-footer-label">Total:</span><span
                 class="cart-footer-amount">99.98</span>
-            <a th:href="@{/checkout(type=${type})}">
+            <a th:href="@{/checkout(type=${type},mode='payment')}">
                 <p class="button">Continue to checkout</p>
+            </a>
+        </div>
+        <div class="cart-footer"><span class="cart-footer-label">Total:</span><span
+                class="cart-footer-amount">5 EUR / month</span>
+            <a th:href="@{/checkout(type=${type},mode='subscription')}">
+                <p class="button">Continue to subscription</p>
             </a>
         </div>
     </section>

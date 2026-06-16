@@ -32,8 +32,9 @@ public class ViewController {
     }
 
     @GetMapping("/checkout")
-    public String checkout(@RequestParam String type, Model model) {
+    public String checkout(@RequestParam String type, @RequestParam String mode, Model model) {
         model.addAttribute("type", type);
+        model.addAttribute("mode", mode);
         model.addAttribute("clientKey", this.applicationConfiguration.getAdyenClientKey());
         return "checkout";
     }
