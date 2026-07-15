@@ -268,7 +268,7 @@ public class ApiController {
             log.info("payment method: {}", storedPaymentMethodResource.getId());
         }
 
-        defaultPaymentMethodId = methods.getFirst().getId();
+        defaultPaymentMethodId = methods.get(0).getId();
         log.info("payment method id is now: {}", defaultPaymentMethodId);
     }
 }
