@@ -175,7 +175,7 @@ public class ApiController {
         // Subscription and save token
         paymentRequest.setRecurringProcessingModel(PaymentRequest.RecurringProcessingModelEnum.SUBSCRIPTION);
         paymentRequest.storePaymentMethod(true);
-        paymentRequest.setShopperReference(UUID.randomUUID().toString());
+        paymentRequest.setShopperReference("foobar");
 
 
         paymentRequest.setPaymentMethod(body.getPaymentMethod());
@@ -211,26 +211,34 @@ public class ApiController {
     }
 
     @PostMapping("/api/subscription-payment")
-    public ResponseEntity<PaymentResponse> subscriptionPayment(@RequestBody PaymentRequest body) throws IOException, ApiException {
+    public ResponseEntity<PaymentResponse> subscriptionPayment() throws IOException, ApiException {
 
         var paymentRequest = new PaymentRequest();
-        var amount = new Amount().currency("EUR").value(5L);
+        var amount = new Amount().currency("EUR").value(500L);
         paymentRequest.setAmount(amount);
         paymentRequest.setMerchantAccount(applicationConfiguration.getAdyenMerchantAccount());
         paymentRequest.setChannel(PaymentRequest.ChannelEnum.WEB);
+
         paymentRequest.shopperInteraction(PaymentRequest.ShopperInteractionEnum.CONTAUTH);
+        paymentRequest.setRecurringProcessingModel(PaymentRequest.RecurringProcessingModelEnum.SUBSCRIPTION);
+        paymentRequest.setShopperReference("foobar");
 
         var orderRef = UUID.randomUUID().toString();
         paymentRequest.setReference(orderRef);
 
-        var cardDetails = new CardDetails().storedPaymentMethodId("foobar");
+        var cardDetails = new CardDetails().storedPaymentMethodId("FNSRC7VC9F3KKK75");
         paymentRequest.paymentMethod(new CheckoutPaymentMethod(cardDetails));
 
         paymentRequest.setReturnUrl("http://localhost:8080/handleShopperRedirect");
 
         var requestOptions = new RequestOptions();
         requestOptions.setIdempotencyKey(UUID.randomUUID().toString());
+
+        log.info("SubscriptionPayment {}", paymentRequest);
+
         var response = paymentsApi.payments(paymentRequest, requestOptions);
+        log.info("SubscriptionPaymentResponse {}", response);
+
         return ResponseEntity.ok().body(response);
     }
 
