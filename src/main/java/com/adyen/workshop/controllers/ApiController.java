@@ -21,12 +21,17 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+
+
 /**
  * REST controller for using the Adyen payments API.
  */
 @RestController
 public class ApiController {
     private final Logger log = LoggerFactory.getLogger(ApiController.class);
+
+    private static final String defaultShopoperReference = "foobar";
+    private String defaultPaymentMethodId = null;
 
     private final ApplicationConfiguration applicationConfiguration;
     private final PaymentsApi paymentsApi;
@@ -49,6 +54,8 @@ public class ApiController {
     public ResponseEntity<PaymentMethodsResponse> paymentMethods() throws IOException, ApiException {
         var paymentMethodsRequest = new PaymentMethodsRequest();
         paymentMethodsRequest.setMerchantAccount(applicationConfiguration.getAdyenMerchantAccount());
+        // Comment / Uncomment to return saved payment methods / cards
+        paymentMethodsRequest.setShopperReference(defaultShopoperReference);
         log.info("Retrieving available Payment Methods from Adyen {}", paymentMethodsRequest);
         var response = paymentsApi.paymentMethods(paymentMethodsRequest);
         log.info("Payment Methods response from Adyen {}", response);
@@ -175,7 +182,7 @@ public class ApiController {
         // Subscription and save token
         paymentRequest.setRecurringProcessingModel(PaymentRequest.RecurringProcessingModelEnum.SUBSCRIPTION);
         paymentRequest.storePaymentMethod(true);
-        paymentRequest.setShopperReference("foobar");
+        paymentRequest.setShopperReference(defaultShopoperReference);
 
 
         paymentRequest.setPaymentMethod(body.getPaymentMethod());
@@ -212,7 +219,7 @@ public class ApiController {
 
     @PostMapping("/api/subscription-payment")
     public ResponseEntity<PaymentResponse> subscriptionPayment() throws IOException, ApiException {
-
+        setPaymentMethodId();
         var paymentRequest = new PaymentRequest();
         var amount = new Amount().currency("EUR").value(500L);
         paymentRequest.setAmount(amount);
@@ -221,12 +228,12 @@ public class ApiController {
 
         paymentRequest.shopperInteraction(PaymentRequest.ShopperInteractionEnum.CONTAUTH);
         paymentRequest.setRecurringProcessingModel(PaymentRequest.RecurringProcessingModelEnum.SUBSCRIPTION);
-        paymentRequest.setShopperReference("foobar");
+        paymentRequest.setShopperReference(defaultShopoperReference);
 
         var orderRef = UUID.randomUUID().toString();
         paymentRequest.setReference(orderRef);
 
-        var cardDetails = new CardDetails().storedPaymentMethodId("FNSRC7VC9F3KKK75");
+        var cardDetails = new CardDetails().storedPaymentMethodId(defaultPaymentMethodId);
         paymentRequest.paymentMethod(new CheckoutPaymentMethod(cardDetails));
 
         paymentRequest.setReturnUrl("http://localhost:8080/handleShopperRedirect");
@@ -242,10 +249,26 @@ public class ApiController {
         return ResponseEntity.ok().body(response);
     }
 
-    @PostMapping("/api/subscription-cancel")
-    public ResponseEntity<String> subscriptionCancel(@RequestBody PaymentRequest body) throws IOException, ApiException {
+    @DeleteMapping("/api/subscription-cancel")
+    public ResponseEntity<String> subscriptionCancel() throws IOException, ApiException {
+        setPaymentMethodId();
+        log.info("deleting payment method {}", defaultPaymentMethodId);
+        recurringApi.deleteTokenForStoredPaymentDetails(defaultPaymentMethodId, defaultShopoperReference, applicationConfiguration.getAdyenMerchantAccount(), null);
+        return ResponseEntity.ok().body("payment method deleted");
+    }
 
+    private synchronized void setPaymentMethodId() throws IOException, ApiException {
+        if (defaultPaymentMethodId != null) {
+            return;
+        }
+        var resp = recurringApi.getTokensForStoredPaymentDetails(defaultShopoperReference, applicationConfiguration.getAdyenMerchantAccount(), null);
+        var methods = resp.getStoredPaymentMethods();
 
-        return ResponseEntity.badRequest().body("not implemented");
+        for (StoredPaymentMethodResource storedPaymentMethodResource : methods) {
+            log.info("payment method: {}", storedPaymentMethodResource.getId());
+        }
+
+        defaultPaymentMethodId = methods.getFirst().getId();
+        log.info("payment method id is now: {}", defaultPaymentMethodId);
     }
 }
