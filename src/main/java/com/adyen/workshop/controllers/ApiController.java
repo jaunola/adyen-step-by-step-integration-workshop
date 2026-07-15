@@ -175,6 +175,8 @@ public class ApiController {
         // Subscription and save token
         paymentRequest.setRecurringProcessingModel(PaymentRequest.RecurringProcessingModelEnum.SUBSCRIPTION);
         paymentRequest.storePaymentMethod(true);
+        paymentRequest.setShopperReference(UUID.randomUUID().toString());
+
 
         paymentRequest.setPaymentMethod(body.getPaymentMethod());
 
